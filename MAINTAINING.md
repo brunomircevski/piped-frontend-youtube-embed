@@ -88,26 +88,24 @@ docker compose -f docker-compose.test.yml up -d --no-build
 
 ## Automatic weekly maintenance
 
-Claude Code updates the dependencies every Friday at 09:00 on the homelab
-server. The systemd user timer `piped-auto-maintain.timer` runs
-`~/auto-maintain/piped-frontend/run.sh`. That script resets a dedicated clone
-(`~/auto-maintain/piped-frontend/repo`) to `origin/main` and starts
-`claude -p` with `prompt.md`. Claude then updates every dependency (npm and
-GitHub Actions), runs lint and build, and runs `bin/smoke-test`: an image build
-identical to CI, checked in headless Chromium against the real backend.
-Only if all of that passes does it commit and push to `main` and wait for the
-image workflow. Then `bin/deploy` pulls the new image, restarts the production
-container (`/opt/docker/piped`, service `pipedfrontend`) and runs the smoke test
-against the live site. If that fails, it rolls back to the previous image.
-Claude reports on Telegram, and sends nothing when there was nothing to update.
+A T3 Code scheduled task (`Piped Frontend Weekly Maintenance`) updates the
+dependencies every Friday at 09:00 on the homelab server. It reads
+`/home/hp/dev/auto-maintain/piped-frontend/prompt.md`, resets a dedicated clone
+(`/home/hp/dev/auto-maintain/piped-frontend/repo`) to `origin/main` via
+`bin/prep-repo`, updates every dependency (npm and GitHub Actions), runs lint
+and build, and runs `bin/smoke-test`: an image build identical to CI, checked
+in headless Chromium against the real backend. Only if all of that passes does
+it commit and push to `main` and wait for the image workflow. Then `bin/deploy`
+pulls the new image, restarts the production container (`/opt/docker/piped`,
+service `pipedfrontend`) and runs the smoke test against the live site. If that
+fails, it rolls back to the previous image. It reports on Telegram via
+`agent2telegram notify`, and sends nothing when there was nothing to update.
 `bin/cleanup` runs after every run and removes test images, old Playwright
-images, dangling images, stale build cache and old logs. Node isn't installed on
-the host, so `bin/pnpm` runs pnpm in `node:lts-alpine`.
+images, dangling images, stale build cache and old logs. `bin/pnpm` runs pnpm
+in `node:lts-alpine` so it matches the Docker image build.
 
 ```bash
-systemctl --user start piped-auto-maintain.service   # run now
-systemctl --user list-timers piped-auto-maintain.timer
-ls ~/auto-maintain/piped-frontend/logs/              # run logs + smoke screenshots
+ls /home/hp/dev/auto-maintain/piped-frontend/logs/   # smoke screenshots & logs
 ```
 
 ## Build and publish
