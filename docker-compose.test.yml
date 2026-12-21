@@ -34,18 +34,19 @@ services:
         container_name: piped-proxy
 
     piped:
-        image: 1337kavin/piped:latest
+        image: ghcr.io/brunomircevski/piped-backend:latest
         restart: unless-stopped
         volumes:
             - ./config/config.properties:/app/config.properties:ro
         depends_on:
             - postgres
+            - bgutil-provider
         container_name: piped-backend
 
-    bg-helper:
-        image: 1337kavin/bg-helper-server:latest
+    bgutil-provider:
+        image: brainicism/bgutil-ytdlp-pot-provider:latest
         restart: unless-stopped
-        container_name: piped-bg-helper
+        container_name: piped-bgutil-provider
 
     nginx:
         image: nginx:mainline-alpine

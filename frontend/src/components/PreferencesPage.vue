@@ -10,14 +10,7 @@
             </button>
             <h1 v-t="'titles.preferences'" class="page-title my-0" />
         </div>
-        <PreferenceRow for-id="chkYoutubeNoCookieEmbed">
-            <template #label>
-                <strong v-t="'actions.youtube_nocookie_embed'" />
-            </template>
-            <PreferenceSwitch id="chkYoutubeNoCookieEmbed" v-model="youtubeNoCookieEmbed" @change="onChange" />
-        </PreferenceRow>
-        <p v-t="'info.native_player_quality'" class="pref-note" />
-        <PreferenceRow v-if="youtubeNoCookieEmbed" for-id="chkAutoAudioWhenHidden">
+        <PreferenceRow for-id="chkAutoAudioWhenHidden">
             <template #label>
                 <strong v-t="'actions.auto_audio_when_hidden'" />
             </template>
@@ -97,36 +90,6 @@
             </template>
             <PreferenceSwitch id="chkAudioOnly" v-model="listen" @change="onChange" />
         </PreferenceRow>
-        <!-- only used by Piped's own player (embed off) -->
-        <template v-if="!youtubeNoCookieEmbed">
-            <PreferenceRow for-id="chkPreferHls">
-                <template #label>
-                    <strong v-t="'actions.prefer_hls'" />
-                </template>
-                <PreferenceSwitch id="chkPreferHls" v-model="preferHls" @change="onChange" />
-            </PreferenceRow>
-            <label class="pref-row" for="ddlDefaultQuality">
-                <strong v-t="'actions.default_quality'" />
-                <select
-                    id="ddlDefaultQuality"
-                    v-model.number="defaultQuality"
-                    class="input w-auto"
-                    @change="onChange($event)"
-                >
-                    <option v-t="'actions.auto'" :value="0" />
-                    <option
-                        v-for="resolution in resolutions"
-                        :key="resolution"
-                        :value="resolution"
-                        v-text="`${resolution}p`"
-                    />
-                </select>
-            </label>
-            <label class="pref-row" for="txtBufferingGoal">
-                <strong v-t="'actions.buffering_goal'" />
-                <PreferenceNumberField id="txtBufferingGoal" v-model="bufferingGoal" :min="10" @change="onChange" />
-            </label>
-        </template>
         <PreferenceRow for-id="chkMinimizeComments">
             <template #label>
                 <strong v-t="'actions.minimize_comments_default'" />
@@ -165,15 +128,6 @@
                 <option v-t="'video.chapters_vertical'" value="Vertical" />
             </select>
         </label>
-        <!-- links to Odysee next to the native player; the embed has its own "Open in YouTube" -->
-        <template v-if="!youtubeNoCookieEmbed">
-            <PreferenceRow for-id="chkShowWatchOnYouTube">
-                <template #label>
-                    <strong v-t="'actions.show_watch_on_youtube'" />
-                </template>
-                <PreferenceSwitch id="chkShowWatchOnYouTube" v-model="showWatchOnYouTube" @change="onChange" />
-            </PreferenceRow>
-        </template>
         <PreferenceRow for-id="chkShowSearchSuggestions">
             <template #label>
                 <strong v-t="'actions.show_search_suggestions'" />
@@ -198,36 +152,6 @@
             </template>
             <PreferenceSwitch id="chkHideWatched" v-model="hideWatched" @change="onChange" />
         </PreferenceRow>
-        <!-- only used by Piped's own player (embed off) -->
-        <template v-if="!youtubeNoCookieEmbed">
-            <PreferenceRow for-id="ddlEnabledCodecs">
-                <template #label>
-                    <strong v-t="'actions.enabled_codecs'" />
-                </template>
-                <PreferenceListbox
-                    id="ddlEnabledCodecs"
-                    v-model="enabledCodecs"
-                    :options="codecOptions"
-                    @change="onChange"
-                />
-            </PreferenceRow>
-            <PreferenceRow for-id="chkDisableLBRY">
-                <template #label>
-                    <strong v-t="'actions.disable_lbry'" />
-                </template>
-                <PreferenceSwitch id="chkDisableLBRY" v-model="disableLBRY" @change="onChange" />
-            </PreferenceRow>
-            <PreferenceRow for-id="chkEnableLBRYProxy">
-                <template #label>
-                    <strong v-t="'actions.enable_lbry_proxy'" />
-                </template>
-                <PreferenceSwitch id="chkEnableLBRYProxy" v-model="proxyLBRY" @change="onChange" />
-            </PreferenceRow>
-            <label class="pref-row" for="txtPrefetchLimit">
-                <strong v-t="'actions.concurrent_prefetch_limit'" />
-                <PreferenceNumberField id="txtPrefetchLimit" v-model="prefetchLimit" :min="0" @change="onChange" />
-            </label>
-        </template>
 
         <h2>SponsorBlock</h2>
         <p class="pref-note">
@@ -248,15 +172,6 @@
                     <option v-t="'actions.skip_automatically'" value="auto" />
                 </select>
             </label>
-            <!-- markers are drawn on the native player's timeline -->
-            <template v-if="!youtubeNoCookieEmbed">
-                <PreferenceRow for-id="chkShowMarkers">
-                    <template #label>
-                        <strong v-t="'actions.show_markers'" />
-                    </template>
-                    <PreferenceSwitch id="chkShowMarkers" v-model="showMarkers" @change="onChange" />
-                </PreferenceRow>
-            </template>
             <label class="pref-row" for="txtMinSegmentLength">
                 <strong v-t="'actions.min_segment_length'" />
                 <PreferenceNumberField
@@ -418,7 +333,6 @@ import { useI18n } from "vue-i18n";
 import CountryMapDefault from "@/utils/CountryMaps/en.json";
 import ConfirmModal from "./ConfirmModal.vue";
 import CustomInstanceModal from "./CustomInstanceModal.vue";
-import PreferenceListbox from "./ui/PreferenceListbox.vue";
 import PreferenceNumberField from "./ui/PreferenceNumberField.vue";
 import PreferenceRow from "./ui/PreferenceRow.vue";
 import PreferenceSwitch from "./ui/PreferenceSwitch.vue";
@@ -463,11 +377,9 @@ const publicInstances = ref([]);
 const sponsorBlock = usePreferenceBoolean("sponsorblock", true);
 const skipOptionsStorage = usePreferenceJSON("skipOptions", null);
 const skipOptions = ref(createDefaultSkipOptions());
-const showMarkers = usePreferenceBoolean("showMarkers", true);
 const minSegmentLength = usePreferenceNumber("minSegmentLength", 0);
 const dearrow = usePreferenceBoolean("dearrow", false);
 const selectedTheme = usePreferenceString("theme", "dark");
-const youtubeNoCookieEmbed = usePreferenceBoolean("youtubeNoCookieEmbed", true);
 // Phones: continue as audio when the screen turns off (GlobalPlayer.vue)
 const autoAudioWhenHidden = usePreferenceBoolean("autoAudioWhenHidden", true);
 const autoPlayVideo = usePreferenceBoolean("playerAutoPlay", true);
@@ -476,10 +388,6 @@ const autoPlayNextCountdown = usePreferenceNumber("autoPlayNextCountdown", 5);
 // Read by the watch page and the mini player: 0 never, 1 playlists only, 2 always.
 const autoPlayNext = usePreferenceNumber("autoplay", 1);
 const listen = usePreferenceBoolean("listen", false);
-const resolutions = [144, 240, 360, 480, 720, 1080, 1440, 2160, 4320];
-const preferHls = usePreferenceBoolean("preferHls", false);
-const defaultQuality = usePreferenceNumber("quality", 0);
-const bufferingGoal = usePreferenceNumber("bufferGoal", 10);
 const countryMap = ref(CountryMapDefault);
 const countrySelected = usePreferenceString("region", "US");
 const defaultHomepage = usePreferenceString("homepage", defaultHomepageValue());
@@ -487,7 +395,6 @@ const minimizeComments = usePreferenceBoolean("minimizeComments", false);
 const minimizeDescription = usePreferenceBoolean("minimizeDescription", true);
 const minimizeRecommendations = usePreferenceBoolean("minimizeRecommendations", false);
 const minimizeChapters = usePreferenceBoolean("minimizeChapters", false);
-const showWatchOnYouTube = usePreferenceBoolean("showWatchOnYouTube", false);
 const searchSuggestions = usePreferenceBoolean("searchSuggestions", true);
 const watchHistory = usePreferenceBoolean("watchHistory", false);
 const searchHistory = usePreferenceBoolean("searchHistory", false);
@@ -544,23 +451,6 @@ const languages = [
     { code: "zh_Hant", name: "繁體中文" },
     { code: "zh_Hans", name: "简体中文" },
 ];
-const enabledCodecsStorage = usePreferenceString("enabledCodecs", "vp9,avc");
-const enabledCodecs = computed({
-    get() {
-        return enabledCodecsStorage.value?.split(",").filter(Boolean) ?? [];
-    },
-    set(value) {
-        enabledCodecsStorage.value = value.join(",");
-    },
-});
-const codecOptions = [
-    { value: "av1", label: "AV1" },
-    { value: "vp9", label: "VP9" },
-    { value: "avc", label: "AVC (h.264)" },
-];
-const disableLBRY = usePreferenceBoolean("disableLBRY", false);
-const proxyLBRY = usePreferenceBoolean("proxyLBRY", false);
-const prefetchLimit = usePreferenceNumber("prefetchLimit", 2);
 const password = ref(null);
 const showConfirmResetPrefsDialog = ref(false);
 const showCustomInstancesModal = ref(false);
@@ -656,8 +546,6 @@ onMounted(async () => {
 function onChange() {
     if (!searchHistory.value) localStorage.removeItem("search_history");
     minSegmentLength.value = Math.max(minSegmentLength.value || 0, 0);
-    bufferingGoal.value = Math.max(bufferingGoal.value || 10, 10);
-    prefetchLimit.value = Math.max(prefetchLimit.value || 0, 0);
     autoPlayNextCountdown.value = Math.max(autoPlayNextCountdown.value || 0, 0);
 }
 

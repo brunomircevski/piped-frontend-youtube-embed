@@ -9,8 +9,7 @@ data, …) still comes from your Piped backend — only the frontend is forked.
 
 ## Features
 
-- **YouTube nocookie embed player** (preference *Use YouTube nocookie embed*,
-  on by default; turn it off to get Piped's native Shaka player back).
+- **YouTube nocookie embed player** (replaces Piped's native Shaka player).
 - **Mini player.** Leave a video (swipe it down on phones, or *Miniplayer* on
   desktop) and it keeps playing in a small player while you browse channels,
   subscriptions, search, … Tap it to go back; it continues with the next

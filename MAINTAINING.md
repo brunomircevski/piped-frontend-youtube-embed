@@ -25,22 +25,22 @@ days (translations), so conflicts should be rare.
   placeholder element and the player is positioned over it (pinned to the top
   on phones); when the page is left it becomes the mini player. The iframe is
   only restyled, never moved in the DOM (moving an iframe reloads it).
-- `src/components/WatchVideo.vue` — uses the global player instead of
-  `VideoPlayer` when the `youtubeNoCookieEmbed` preference is on (the `/embed/`
-  route still renders its own `YouTubeEmbed`); redesigned watch page, comments
-  sheet on phones.
+- `src/components/WatchVideo.vue` — always uses the global player (the `/embed/`
+  route renders its own `YouTubeEmbed`); Piped's native Shaka `VideoPlayer` is
+  removed; redesigned watch page, comments sheet on phones.
 - `src/components/AudioPlayer.vue` — audio mode: an `<audio>` element on our
   origin (so the browser keeps it playing with the screen off) fed from the
-  backend's audio or muxed stream, with Media Session controls, SponsorBlock and
-  the same keyboard shortcuts. GlobalPlayer swaps it for the embed
-  (`setAudioMode` in `usePlayer.js`) at the current position.
+  backend's original audio (preferring `ORIGINAL` over dubbed tracks) or muxed
+  stream, with Media Session controls, SponsorBlock and the same keyboard
+  shortcuts. GlobalPlayer swaps it for the embed (`setAudioMode` in
+  `usePlayer.js`) at the current position.
 - `src/composables/usePlayback.js` — remembered speed, watch progress and
   SponsorBlock labels shared by both players.
 - `src/components/BottomNav.vue` — bottom navigation below the `lg` breakpoint.
 - `src/composables/useSponsors.js` — SponsorBlock fetch shared by the watch page
   and the mini player's autoplay.
-- `src/components/PreferencesPage.vue` — `youtubeNoCookieEmbed` preference;
-  redesigned.
+- `src/components/PreferencesPage.vue` — redesigned; Shaka-only player settings
+  removed.
 - `src/app.css` — design tokens (CSS variables for light/dark) and the shared
   classes `btn`, `input`, `segmented`, `card`, `chip`, `link`, `video-grid`,
   `pref-row`, …, declared with `@utility` so the Tailwind ESLint plugin knows

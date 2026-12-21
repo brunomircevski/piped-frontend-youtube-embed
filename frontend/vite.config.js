@@ -33,7 +33,6 @@ export default defineConfig({
                     "**/*.{css,html}",
                     "**/[A-Z]*.js",
                     "**/index*.js",
-                    "**/shaka-player*.js",
                     "manifest.webmanifest",
                 ],
                 globIgnores: ["**/*-legacy-*.js"],

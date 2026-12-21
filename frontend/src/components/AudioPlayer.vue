@@ -217,11 +217,19 @@ let skippedNoticeTimer = null;
 
 // Audio-only streams when the backend has them, otherwise the muxed 360p
 // stream (itag 18): an <audio> element just plays its sound track.
+// Prefer original (or untyped) audio tracks over dubbed/descriptive ones so
+// multi-language / auto-dubbed videos play in their original language.
 function pickSources(streams) {
+    const isOriginal = s => !s.audioTrackType || s.audioTrackType === "ORIGINAL";
     const audio = (streams?.audioStreams ?? [])
         .filter(s => s.url)
-        .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))
-        .sort((a, b) => Number(!a.mimeType?.includes("mp4")) - Number(!b.mimeType?.includes("mp4")));
+        .sort((a, b) => {
+            const origDiff = Number(!isOriginal(a)) - Number(!isOriginal(b));
+            if (origDiff !== 0) return origDiff;
+            const mp4Diff = Number(!a.mimeType?.includes("mp4")) - Number(!b.mimeType?.includes("mp4"));
+            if (mp4Diff !== 0) return mp4Diff;
+            return (b.bitrate ?? 0) - (a.bitrate ?? 0);
+        });
     const muxed = (streams?.videoStreams ?? [])
         .filter(s => s.url && !s.videoOnly && s.itag !== -1)
         .sort((a, b) => Number(a.itag !== 18) - Number(b.itag !== 18));

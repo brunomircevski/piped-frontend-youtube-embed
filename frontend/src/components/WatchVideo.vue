@@ -1,22 +1,12 @@
 <template>
     <div v-if="video && isEmbed" class="absolute top-0 left-0 z-50 size-full bg-black">
         <YouTubeEmbed
-            v-if="useYoutubeEmbed"
             ref="youtubeEmbed"
             :video-id="getVideoId()"
             :start-time="embedStartTime"
             :sponsors="sponsors"
             :loop="selectedAutoLoop"
             @timeupdate="onTimeUpdate"
-        />
-        <VideoPlayer
-            v-else
-            ref="videoPlayer"
-            :video="video"
-            :sponsors="sponsors"
-            :selected-auto-play="false"
-            :selected-auto-loop="selectedAutoLoop"
-            :is-embed="isEmbed"
         />
     </div>
     <div id="theaterModeSpot" class="mb-1 has-[>*]:mb-6"></div>
@@ -31,24 +21,11 @@
             <div class="min-w-0 flex-auto" :style="dragFade">
                 <Teleport defer to="#theaterModeSpot" :disabled="!theaterMode || isMobile">
                     <div class="relative flex flex-row max-lg:-mx-3 max-lg:-mt-4 sm:max-lg:-mx-6">
-                        <!-- GlobalPlayer draws the embed over this placeholder -->
+                        <!-- GlobalPlayer draws the embed (or audio player) over this placeholder -->
                         <div
-                            v-if="usesGlobalPlayer"
                             :ref="setSlot"
                             class="aspect-video max-h-[75vh] w-full min-w-0 flex-auto max-lg:max-h-svh"
                         />
-                        <keep-alive v-else>
-                            <VideoPlayer
-                                ref="videoPlayer"
-                                :video="video"
-                                :sponsors="sponsors"
-                                :selected-auto-play="selectedAutoPlayEnabled"
-                                :selected-auto-loop="selectedAutoLoop"
-                                @timeupdate="onTimeUpdate"
-                                @ended="onVideoEnded"
-                                @navigate-next="navigateNext"
-                            />
-                        </keep-alive>
                     </div>
                 </Teleport>
 
@@ -110,34 +87,26 @@
                         </div>
 
                         <!-- playback speed (with Loop on phones) -->
-                        <div
-                            v-if="usesGlobalPlayer || isMobile"
-                            class="flex items-center gap-2 text-sm *:h-9 *:rounded-full max-lg:w-full lg:ml-auto"
-                        >
+                        <div class="flex items-center gap-2 text-sm *:h-9 *:rounded-full max-lg:w-full lg:ml-auto">
                             <label v-if="isMobile" for="chkAutoLoop" class="chip shrink-0 cursor-pointer">
                                 <UiCheckbox id="chkAutoLoop" v-model="selectedAutoLoop" />
                                 <span v-t="'actions.loop'" />
                             </label>
-                            <template v-if="usesGlobalPlayer">
-                                <span
-                                    v-t="'actions.playback_speed'"
-                                    class="flex items-center text-muted max-lg:hidden"
+                            <span v-t="'actions.playback_speed'" class="flex items-center text-muted max-lg:hidden" />
+                            <div
+                                class="segmented h-full max-w-full scrollbar-none overflow-x-auto *:shrink-0"
+                                role="group"
+                                :aria-label="$t('actions.playback_speed')"
+                            >
+                                <button
+                                    v-for="rate in SPEEDS"
+                                    :key="rate"
+                                    type="button"
+                                    :aria-pressed="player.rate === rate"
+                                    @click="embed?.setPlaybackSpeed(rate)"
+                                    v-text="`${rate}×`"
                                 />
-                                <div
-                                    class="segmented h-full max-w-full scrollbar-none overflow-x-auto *:shrink-0"
-                                    role="group"
-                                    :aria-label="$t('actions.playback_speed')"
-                                >
-                                    <button
-                                        v-for="rate in SPEEDS"
-                                        :key="rate"
-                                        type="button"
-                                        :aria-pressed="player.rate === rate"
-                                        @click="embed?.setPlaybackSpeed(rate)"
-                                        v-text="`${rate}×`"
-                                    />
-                                </div>
-                            </template>
+                            </div>
                         </div>
                     </div>
 
@@ -154,7 +123,7 @@
                                 <i-fa6-solid-expand v-else />
                                 <span v-text="theaterMode ? 'Default view' : 'Theater mode'" />
                             </button>
-                            <button v-if="usesGlobalPlayer" class="btn shrink-0" @click="minimizePlayer(router)">
+                            <button class="btn shrink-0" @click="minimizePlayer(router)">
                                 <i-fa6-solid-down-left-and-up-right-to-center />
                                 <span v-t="'actions.miniplayer'" />
                             </button>
@@ -190,7 +159,6 @@
                             <span v-t="'actions.playlist'" />
                         </button>
                         <button
-                            v-if="usesGlobalPlayer"
                             class="btn shrink-0"
                             :aria-pressed="player.audioMode"
                             @click="setAudioMode(!player.audioMode)"
@@ -199,17 +167,6 @@
                             <i-fa6-solid-headphones v-else />
                             <span v-t="player.audioMode ? 'player.video' : 'player.audio'" />
                         </button>
-                        <!-- the native player's own audio-only mode -->
-                        <router-link
-                            v-if="!useYoutubeEmbed"
-                            :to="toggleListenUrl"
-                            :aria-label="(isListening ? 'Watch ' : 'Listen to ') + video.title"
-                            :title="(isListening ? 'Watch ' : 'Listen to ') + video.title"
-                            class="btn btn-icon shrink-0"
-                        >
-                            <i-fa6-solid-tv v-if="isListening" />
-                            <i-fa6-solid-headphones v-else />
-                        </router-link>
                         <a
                             :href="youtubeAppHref"
                             target="_blank"
@@ -220,19 +177,6 @@
                             <i-fa6-brands-youtube />
                             <span v-t="'actions.open_in_youtube'" />
                         </a>
-                        <WatchOnButton
-                            v-if="video.lbryId && !useYoutubeEmbed"
-                            :link="`https://odysee.com/${video.lbryId}`"
-                            platform="Odysee"
-                        />
-                        <button
-                            v-if="!useYoutubeEmbed"
-                            class="btn btn-icon shrink-0 max-md:hidden"
-                            :title="$t('actions.download_frame')"
-                            @click="downloadCurrentFrame"
-                        >
-                            <i-fa6-solid-download />
-                        </button>
                     </div>
                     <PlaylistAddModal
                         v-if="showModal"
@@ -489,7 +433,6 @@
 <script setup>
 import { ref, computed, watch, onMounted, onActivated, onDeactivated, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import VideoPlayer from "./VideoPlayer.vue";
 import YouTubeEmbed from "./YouTubeEmbed.vue";
 import ContentItem from "./ContentItem.vue";
 import ErrorHandler from "./ErrorHandler.vue";
@@ -498,7 +441,6 @@ import ChaptersBar from "./ChaptersBar.vue";
 import PlaylistAddModal from "./PlaylistAddModal.vue";
 import ShareModal from "./ShareModal.vue";
 import PlaylistVideos from "./PlaylistVideos.vue";
-import WatchOnButton from "./WatchOnButton.vue";
 import LoadingIndicatorPage from "./LoadingIndicatorPage.vue";
 import ToastComponent from "./ToastComponent.vue";
 import UiCheckbox from "./ui/Checkbox.vue";
@@ -518,7 +460,6 @@ import {
     setPlayerSlot,
     detachPlayer,
     releasePlayer,
-    closePlayer,
     minimizePlayer,
     setAudioMode,
 } from "@/composables/usePlayer.js";
@@ -534,7 +475,6 @@ import { getPlaylist } from "@/composables/usePlaylists.js";
 const route = useRoute();
 const router = useRouter();
 
-const videoPlayer = ref(null);
 const youtubeEmbed = ref(null);
 const commentsEl = ref(null);
 
@@ -568,10 +508,6 @@ const isListening = computed(() => {
     return getPreferenceBoolean("listen", false);
 });
 
-const selectedAutoPlayEnabled = computed(() => {
-    return Number(selectedAutoPlay.value) >= 1;
-});
-
 const showDesktopSidebar = computed(() => {
     return (
         !isMobile.value &&
@@ -579,24 +515,13 @@ const showDesktopSidebar = computed(() => {
     );
 });
 
-const toggleListenUrl = computed(() => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("listen", isListening.value ? "0" : "1");
-    url.searchParams.set("t", Math.floor(currentTime.value));
-    return url.pathname + url.search;
-});
-
 const isEmbed = computed(() => {
     return String(route.path).indexOf("/embed/") == 0;
 });
 
-const useYoutubeEmbed = computed(() => {
-    return getPreferenceBoolean("youtubeNoCookieEmbed", true);
-});
-
 // The embed lives in GlobalPlayer (so it can continue in the mini player); the
-// /embed/ route and the native player still render their own player here.
-const usesGlobalPlayer = computed(() => useYoutubeEmbed.value && !isEmbed.value);
+// /embed/ route renders its own YouTubeEmbed here.
+const usesGlobalPlayer = computed(() => !isEmbed.value);
 
 const owner = { onEnded: () => onVideoEnded(), next: () => navigateNext() };
 let slotEl = null;
@@ -677,7 +602,7 @@ async function limitedVideo(error) {
 async function getVideoData() {
     await fetchVideo()
         .then(async data => {
-            if (data.error && useYoutubeEmbed.value && !isEmbed.value) data = await limitedVideo(data);
+            if (data.error && !isEmbed.value) data = await limitedVideo(data);
             video.value = data;
             video.value.id = getVideoId();
         })
@@ -828,10 +753,6 @@ function setSlot(el) {
 // Hands the shared player this page's video and placeholder.
 function takePlayer() {
     if (isEmbed.value) return;
-    if (!usesGlobalPlayer.value) {
-        closePlayer();
-        return;
-    }
     // The "Audio only" preference (or ?listen=1) opens new videos in the audio player.
     if (isListening.value && player.videoId !== getVideoId()) player.audioMode = true;
     openVideo({ videoId: getVideoId(), startTime: embedStartTime.value, watchUrl: route.fullPath });
@@ -878,8 +799,7 @@ function getVideoId() {
 
 function navigate(time) {
     if (usesGlobalPlayer.value) embed.value?.seek(time);
-    else if (useYoutubeEmbed.value) youtubeEmbed.value?.seek(time);
-    else videoPlayer.value?.seek(time);
+    else youtubeEmbed.value?.seek(time);
 }
 
 function onTimeUpdate(time) {
@@ -947,29 +867,11 @@ function navigateNext() {
                 searchParams.set(param, params[param]);
                 break;
         }
-    const fullScreen = useYoutubeEmbed.value
-        ? Boolean(document.fullscreenElement)
-        : videoPlayer.value?.isFullScreenEnabled?.();
+    const fullScreen = Boolean(document.fullscreenElement);
     searchParams.set("fullscreen", fullScreen);
     const paramStr = searchParams.toString();
     if (paramStr.length > 0) url += "&" + paramStr;
     router.push(url);
-}
-
-function downloadCurrentFrame() {
-    const videoEl = document.querySelector("video");
-    const canvas = document.createElement("canvas");
-    canvas.width = videoEl.videoWidth;
-    canvas.height = videoEl.videoHeight;
-
-    const context = canvas.getContext("2d");
-    context.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-
-    let link = document.createElement("a");
-    const ct = Math.round(videoEl.currentTime * 1000) / 1000;
-    link.download = `${video.value.title}_${ct}s.png`;
-    link.href = canvas.toDataURL();
-    link.click();
 }
 
 onMounted(() => {
@@ -1004,7 +906,6 @@ onMounted(() => {
                 };
             }
         })();
-        if (active.value && !useYoutubeEmbed.value && videoPlayer.value) videoPlayer.value.loadVideo();
     });
     playlistId.value = route.query.list;
     index.value = Number(route.query.index);
@@ -1025,7 +926,6 @@ onActivated(() => {
     showChapters.value = !getPreferenceBoolean("minimizeChapters", false);
     if (video.value?.duration) {
         document.title = video.value.title + " - Piped";
-        if (!useYoutubeEmbed.value && videoPlayer.value) videoPlayer.value.loadVideo();
     }
     window.addEventListener("scroll", handleScroll);
     takePlayer();
