@@ -2,3 +2,6 @@ allowBuilds:
   core-js: false
   esbuild: true
   vue-demi: false
+permissions:
+  vue-router:
+    skills: false
